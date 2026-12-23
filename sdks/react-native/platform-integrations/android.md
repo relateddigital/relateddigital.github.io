@@ -80,6 +80,7 @@ https://developer.huawei.com/consumer/en/doc/HMS-Plugin-Guides-V1/config-agc-000
     android:exported="true" />
 ```
 * Modify your `MainApplication.java` or `MainApplicaiton.kt` as below to init library. Change geofenceEnabled parameter as you want.
+* Call `initEuroMessage()` on a background thread as shown below, not directly in `onCreate()`. The init reads SharedPreferences and sets up network clients, Google Play Services and geofencing. On the main thread this can cause ANRs, especially when the app process is started in the background by a push notification or a geofence event. The library waits for an initialization that is in progress, so JS calls made during startup are not lost.
 
 ## Java
 ```java
@@ -107,7 +108,7 @@ public Intent registerReceiver(@Nullable BroadcastReceiver receiver, IntentFilte
 public void onCreate() {
   // ...
 
-  initEuroMessage();
+  new Thread(this::initEuroMessage, "related-digital-init").start();
 }
 
 private void initEuroMessage() {
@@ -166,7 +167,7 @@ override fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter
 override fun onCreate() {
   // ...
   
-  initEuroMessage()
+  Thread({ initEuroMessage() }, "related-digital-init").start()
 }
 
 private fun initEuroMessage() {
